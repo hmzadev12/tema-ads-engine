@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محرّك إنشاء ونشر إعلانات TEMA</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121c2e;
+      --panel-2: #18253c;
+      --border: #283a5c;
+      --text: #e8eef8;
+      --muted: #9db0ce;
+      --accent: #2f80ed;
+      --accent-2: #1f9d68;
+      --danger: #d64545;
+      --warn: #d99b26;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .container { max-width: 920px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.success { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+    button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .status-box {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .ad-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 8px;
+      background: var(--panel-2);
+    }
+    .lang-box {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 8px;
+      background: var(--panel);
+    }
+    .log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #070c16;
+      color: #b7f5d0;
+      padding: 12px;
+      border-radius: 10px;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .row-inline { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .row-inline input[type="checkbox"] { width: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>محرّك إنشاء ونشر إعلانات TEMA</h1>
+      <div class="muted">متوافق مع هيكلة المستودع المسطّحة (<code>json/index.json</code>، <code>posters/</code>، <code>buttons/</code>) ويدعم صيغة الروابط الكاملة في <code>index.json</code>.</div>
+
+      <div class="status-box" style="border-color: var(--accent);">
+        <label for="patInput">مفتاح GitHub PAT (صلاحية Contents: Read &amp; Write على مستودع ads)</label>
+        <input id="patInput" type="password" placeholder="github_pat_..." autocomplete="off" />
+        <div class="btns">
+          <button id="togglePatBtn" type="button">إظهار</button>
+          <button id="checkBtn" class="primary" type="button">فحص الاتصال وجلب الإعلانات</button>
+          <button id="verifyTokenBtn" type="button">اختبار التوكن فقط</button>
+        </div>
+        <div id="tokenStatus" class="muted" style="margin-top:6px;">حالة التوكن: لم يُفحص بعد.</div>
+        <div class="muted" style="margin-top:6px;">يُحفظ مؤقتاً في جلسة المتصفح فقط (sessionStorage) ويُنحذف عند إغلاق التبويب.</div>
+      </div>
+
+      <div class="status-box">
+        <div id="adsSummary">الإعلانات الموجودة: 0 (التالي المقترح: ad_1)</div>
+        <div class="btns">
+          <button id="refreshBtn" type="button">تحديث القائمة</button>
+          <button id="newAdBtn" class="primary" type="button">+ إعلان جديد تلقائي</button>
+        </div>
+        <div id="adsList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>إعدادات الإعلان</h2>
+      <div class="grid">
+        <div>
+          <label for="ownerInput">Owner</label>
+          <input id="ownerInput" value="hmzadev12" />
+        </div>
+        <div>
+          <label for="repoInput">Repo</label>
+          <input id="repoInput" value="ads" />
+        </div>
+        <div>
+          <label for="branchInput">Branch</label>
+          <input id="branchInput" value="main" />
+        </div>
+        <div>
+          <label for="adIdInput">Ad ID</label>
+          <input id="adIdInput" value="ad_1" />
+        </div>
+        <div>
+          <label for="versionInput">Version</label>
+          <input id="versionInput" type="number" value="1" min="1" />
+        </div>
+        <div>
+          <label for="expiresInput">Expires At (ISO)</label>
+          <input id="expiresInput" value="2027-12-31T23:59:59Z" />
+        </div>
+        <div>
+          <label for="rotateInput">Auto Rotate Seconds</label>
+          <input id="rotateInput" type="number" value="6" min="0" />
+        </div>
+      </div>
+      <div class="row-inline">
+        <input id="activeInput" type="checkbox" checked />
+        <label for="activeInput" style="margin:0;">Active (مفعّل)</label>
+      </div>
+
+      <div class="lang-box">
+        <h3>العربية (AR)</h3>
+        <div class="grid">
+          <div><label for="arBadge">Badge</label><input id="arBadge" value="برعاية" /></div>
+          <div><label for="arTitle">Title</label><input id="arTitle" value="عنوان الإعلان" /></div>
+          <div><label for="arPosterUrl">Poster URL</label><input id="arPosterUrl" /></div>
+          <div><label for="arPosterLink">Poster Link</label><input id="arPosterLink" value="https://example.com/ar" /></div>
+        </div>
+        <div style="margin-top:8px;">
+          <label for="arDesc">Description</label>
+          <textarea id="arDesc">وصف مختصر للإعلان.</textarea>
+        </div>
+        <div class="btns">
+          <button id="addArBtn" type="button">+ إضافة زر عربي</button>
+        </div>
+        <div id="arButtons"></div>
+      </div>
+
+      <div class="lang-box">
+        <h3>الإنجليزية (EN)</h3>
+        <div class="grid">
+          <div><label for="enBadge">Badge</label><input id="enBadge" value="Sponsored" /></div>
+          <div><label for="enTitle">Title</label><input id="enTitle" value="Ad Title" /></div>
+          <div><label for="enPosterUrl">Poster URL</label><input id="enPosterUrl" /></div>
+          <div><label for="enPosterLink">Poster Link</label><input id="enPosterLink" value="https://example.com/en" /></div>
+        </div>
+        <div style="margin-top:8px;">
+          <label for="enDesc">Description</label>
+          <textarea id="enDesc">Short ad description.</textarea>
+        </div>
+        <div class="btns">
+          <button id="addEnBtn" type="button">+ إضافة زر إنجليزي</button>
+        </div>
+        <div id="enButtons"></div>
+      </div>
+
+      <div class="btns" style="margin-top:14px;">
+        <button id="publishBtn" class="success" type="button">حفظ ونشر الإعلان + تحديث index.json</button>
+        <button id="previewBtn" type="button">معاينة JSON</button>
+      </div>
+      <textarea id="jsonPreview" style="margin-top:10px; min-height:180px; font-family:monospace;" placeholder="معاينة JSON ستظهر هنا..."></textarea>
+    </div>
+
+    <div class="card">
+      <h3>سجل العمليات (Log)</h3>
+      <div id="logBox" class="log">جاهز.</div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      ads: [],
+      currentSha: null,
+      indexSha: null,
+      indexData: { ads: [] },
+      arButtons: [],
+      enButtons: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const log = (msg) => {
+      const time = new Date().toLocaleTimeString('ar-IQ');
+      $('logBox').textContent += `
+[${time}] ${msg}`;
+      $('logBox').scrollTop = $('logBox').scrollHeight;
+    };
+
+    const getCfg = () => ({
+      pat: $('patInput').value.trim(),
+      owner: $('ownerInput').value.trim() || 'hmzadev12',
+      repo: $('repoInput').value.trim() || 'ads',
+      branch: $('branchInput').value.trim() || 'main',
+      adId: $('adIdInput').value.trim() || 'ad_1'
+    });
+
+    function rawBase() {
+      const { owner, repo, branch } = getCfg();
+      return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}`;
+    }
+
+    function applyDefaultMediaUrls(force = false) {
+      const id = $('adIdInput').value.trim() || 'ad_1';
+      const base = rawBase();
+      if (force || !$('arPosterUrl').value) $('arPosterUrl').value = `${base}/posters/ar/${id}.webp`;
+      if (force || !$('enPosterUrl').value) $('enPosterUrl').value = `${base}/posters/en/${id}.webp`;
+    }
+
+    function renderButtons(lang) {
+      const list = lang === 'ar' ? state.arButtons : state.enButtons;
+      const container = $(lang === 'ar' ? 'arButtons' : 'enButtons');
+      const id = $('adIdInput').value.trim() || 'ad_1';
+      const base = rawBase();
+      container.innerHTML = '';
+
+      list.forEach((btn, idx) => {
+        const div = document.createElement('div');
+        div.className = 'btn-row';
+        const defaultImg = `${base}/buttons/${lang}/${id}_btn_${idx + 1}.png`;
+        div.innerHTML = `
+          <div><label>Button ID</label><input value="${btn.id || 'btn_' + (idx + 1)}" data-f="id" /></div>
+          <div><label>Image URL</label><input value="${btn.image_url || defaultImg}" data-f="image_url" /></div>
+          <div><label>URL</label><input value="${btn.url || ''}" data-f="url" /></div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="button" class="danger" data-del="${idx}">حذف</button>
+          </div>
+        `;
+        div.querySelectorAll('input').forEach((inp) => {
+          inp.addEventListener('input', () => {
+            list[idx][inp.dataset.f] = inp.value;
+          });
+        });
+        div.querySelector('[data-del]').addEventListener('click', () => {
+          list.splice(idx, 1);
+          renderButtons(lang);
+        });
+        container.appendChild(div);
+      });
+    }
+
+    function buildAdPayload() {
+      const id = $('adIdInput').value.trim() || 'ad_1';
+      return {
+        id,
+        version: Number($('versionInput').value) || 1,
+        active: $('activeInput').checked,
+        expires_at: $('expiresInput').value.trim(),
+        auto_rotate_seconds: Number($('rotateInput').value) || 0,
+        ar: {
+          badge: $('arBadge').value,
+          title: $('arTitle').value,
+          description: $('arDesc').value,
+          poster_url: $('arPosterUrl').value.trim(),
+          poster_link: $('arPosterLink').value.trim(),
+          buttons: state.arButtons.map((b, i) => ({
+            id: b.id || `btn_${i + 1}`,
+            image_url: b.image_url.trim(),
+            url: b.url.trim()
+          }))
+        },
+        en: {
+          badge: $('enBadge').value,
+          title: $('enTitle').value,
+          description: $('enDesc').value,
+          poster_url: $('enPosterUrl').value.trim(),
+          poster_link: $('enPosterLink').value.trim(),
+          buttons: state.enButtons.map((b, i) => ({
+            id: b.id || `btn_${i + 1}`,
+            image_url: b.image_url.trim(),
+            url: b.url.trim()
+          }))
+        }
+      };
+    }
+
+    function fillForm(ad) {
+      $('adIdInput').value = ad.id || 'ad_1';
+      $('versionInput').value = ad.version || 1;
+      $('activeInput').checked = ad.active !== false;
+      $('expiresInput').value = ad.expires_at || '2027-12-31T23:59:59Z';
+      $('rotateInput').value = ad.auto_rotate_seconds ?? 6;
+
+      const ar = ad.ar || {};
+      $('arBadge').value = ar.badge || '';
+      $('arTitle').value = ar.title || '';
+      $('arDesc').value = ar.description || '';
+      $('arPosterUrl').value = ar.poster_url || '';
+      $('arPosterLink').value = ar.poster_link || '';
+      state.arButtons = Array.isArray(ar.buttons) ? JSON.parse(JSON.stringify(ar.buttons)) : [];
+
+      const en = ad.en || {};
+      $('enBadge').value = en.badge || '';
+      $('enTitle').value = en.title || '';
+      $('enDesc').value = en.description || '';
+      $('enPosterUrl').value = en.poster_url || '';
+      $('enPosterLink').value = en.poster_link || '';
+      state.enButtons = Array.isArray(en.buttons) ? JSON.parse(JSON.stringify(en.buttons)) : [];
+
+      applyDefaultMediaUrls(false);
+      renderButtons('ar');
+      renderButtons('en');
+    }
+
+    function decodeBase64Utf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function encodeBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function setTokenStatus(text, color = 'var(--muted)') {
+      const el = $('tokenStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = color;
+    }
+
+    async function verifyGitHubToken(requirePat = true) {
+      const { pat, owner, repo } = getCfg();
+      if (!pat) {
+        setTokenStatus('حالة التوكن: فارغ (القراءة العامة فقط، النشر معطّل).', '#f5b041');
+        if (requirePat) throw new Error('لم تدخل مفتاح GitHub PAT.');
+        return { ok: false, reason: 'empty' };
+      }
+
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${pat}`
+      };
+
+      const userRes = await fetch('https://api.github.com/user', { headers });
+      if (userRes.status === 401) {
+        setTokenStatus('حالة التوكن: غير صالح أو منتهي (401 Unauthorized).', '#ff6b6b');
+        throw new Error('التوكن غير صالح أو منتهي (HTTP 401).');
+      }
+      if (!userRes.ok) {
+        setTokenStatus(`حالة التوكن: تعذر التحقق (${userRes.status}).`, '#f5b041');
+        throw new Error(`فشل فحص التوكن عبر /user (HTTP ${userRes.status}).`);
+      }
+      const userData = await userRes.json();
+
+      // فحص صلاحية الوصول والكتابة على المستودع المحدد
+      const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers });
+      if (repoRes.status === 404) {
+        setTokenStatus(`حالة التوكن: صالح للحساب (${userData.login}) لكن المستودع ${owner}/${repo} غير ظاهر للتوكن (404).`, '#f5b041');
+        throw new Error(`المستودع ${owner}/${repo} غير متاح للتوكن (404). تأكد من اختياره في Fine-grained PAT.`);
+      }
+      if (!repoRes.ok) {
+        setTokenStatus(`حالة التوكن: خطأ بالوصول للمستودع (${repoRes.status}).`, '#ff6b6b');
+        throw new Error(`فشل فحص المستودع ${owner}/${repo} (HTTP ${repoRes.status}).`);
+      }
+      const repoData = await repoRes.json();
+      const canPush = Boolean(repoData?.permissions?.push);
+      if (!canPush) {
+        setTokenStatus(`حالة التوكن: صالح للقراءة فقط على ${owner}/${repo} (ينقصه Contents: Read & Write).`, '#f5b041');
+        log(`تنبيه: التوكن مرتبط بالحساب ${userData.login} لكنه لا يملك صلاحية كتابة (push) على ${owner}/${repo}.`);
+      } else {
+        setTokenStatus(`حالة التوكن: صالح ومفعّل للكتابة على ${owner}/${repo} (${userData.login}).`, '#52d681');
+      }
+
+      return { ok: true, login: userData.login, canPush };
+    }
+
+    async function ghGetFile(path, { strictAuth = false } = {}) {
+      const { pat, owner, repo, branch } = getCfg();
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`;
+      const headers = { Accept: 'application/vnd.github+json' };
+      if (pat) headers.Authorization = `Bearer ${pat}`;
+      const res = await fetch(url, { headers });
+      if (res.status === 404) return null;
+      if (res.status === 401 && strictAuth) {
+        setTokenStatus('حالة التوكن: مرفوض (401 Unauthorized).', '#ff6b6b');
+        throw new Error(`GitHub GET ${path} -> 401 (التوكن غلط أو منتهي)`);
+      }
+      if (!res.ok) throw new Error(`GitHub GET ${path} -> ${res.status}`);
+      return res.json();
+    }
+
+    async function ghPutFile(path, contentObj, sha, message) {
+      const { pat, owner, repo, branch } = getCfg();
+      if (!pat) throw new Error('أدخل مفتاح GitHub PAT أولاً.');
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const body = {
+        message,
+        content: encodeBase64Utf8(JSON.stringify(contentObj, null, 2) + '\n'),
+        branch
+      };
+      if (sha) body.sha = sha;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${pat}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(`GitHub PUT ${path} -> ${res.status}: ${txt}`);
+      }
+      return res.json();
+    }
+
+    function extractAdIdFromEntry(entry) {
+      if (typeof entry === 'string') {
+        const clean = entry.split('?')[0];
+        const file = clean.split('/').pop() || '';
+        return file.replace(/\.json$/i, '');
+      }
+      if (entry && typeof entry === 'object') {
+        if (entry.id) return String(entry.id);
+        if (entry.url) return extractAdIdFromEntry(entry.url);
+      }
+      return '';
+    }
+
+    async function fetchAds() {
+      const { pat, owner, repo, branch } = getCfg();
+      log(`جاري فحص ${owner}/${repo}@${branch} ...`);
+      if (pat) {
+        await verifyGitHubToken(true);
+      } else {
+        setTokenStatus('حالة التوكن: فارغ (تم جلب الملفات العامة فقط).', '#f5b041');
+        log('تنبيه: لم يتم إدخال PAT؛ سيتم جلب الملفات العامة فقط ولن يعمل النشر.');
+      }
+      state.ads = [];
+      state.indexSha = null;
+      state.indexData = { ads: [] };
+
+      // 1) قراءة json/index.json ودعم الروابط الكاملة أو المعرّفات أو الكائنات
+      const indexFile = await ghGetFile('json/index.json', { strictAuth: Boolean(getCfg().pat) });
+      const ids = new Set();
+
+      if (indexFile && indexFile.content) {
+        state.indexSha = indexFile.sha;
+        try {
+          const parsed = JSON.parse(decodeBase64Utf8(indexFile.content));
+          state.indexData = parsed;
+          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.ads) ? parsed.ads : []);
+          for (const item of arr) {
+            const id = extractAdIdFromEntry(item);
+            if (id) ids.add(id);
+          }
+          log(`تمت قراءة json/index.json (${ids.size} مدخل).`);
+        } catch (e) {
+          log(`تنبيه: تعذر تحليل json/index.json: ${e.message}`);
+        }
+      } else {
+        log('لم يتم العثور على json/index.json؛ سيتم فحص مجلد json/.');
+      }
+
+      // 2) فحص مجلد json/ عبر Contents API لالتقاط أي ملف ad_*.json غير مذكور في الفهرس
+      const dirEntries = await ghGetFile('json', { strictAuth: Boolean(getCfg().pat) });
+      if (Array.isArray(dirEntries)) {
+        for (const f of dirEntries) {
+          if (f.type === 'file' && f.name.endsWith('.json') && f.name !== 'index.json') {
+            ids.add(f.name.replace(/\.json$/i, ''));
+          }
+        }
+      }
+
+      // 3) جلب بيانات كل إعلان
+      for (const id of Array.from(ids)) {
+        const file = await ghGetFile(`json/${id}.json`, { strictAuth: Boolean(getCfg().pat) });
+        if (file && file.content) {
+          try {
+            const data = JSON.parse(decodeBase64Utf8(file.content));
+            state.ads.push({ id: data.id || id, sha: file.sha, data });
+          } catch (e) {
+            log(`خطأ في قراءة json/${id}.json: ${e.message}`);
+          }
+        }
+      }
+
+      renderAdsList();
+    }
+
+    function computeNextAdId() {
+      let maxNum = 0;
+      for (const ad of state.ads) {
+        const m = String(ad.id).match(/^ad_(\d+)$/i);
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      }
+      return `ad_${maxNum + 1}`;
+    }
+
+    function renderAdsList() {
+      const nextId = computeNextAdId();
+      $('adsSummary').textContent = `الإعلانات الموجودة: ${state.ads.length} (التالي المقترح: ${nextId})`;
+      const listEl = $('adsList');
+      listEl.innerHTML = '';
+
+      if (!state.ads.length) {
+        listEl.innerHTML = `<div class="muted" style="margin-top:8px;">لا توجد ملفات إعلانات حالياً. سيتم إنشاء ${nextId}.</div>`;
+        return;
+      }
+
+      for (const item of state.ads) {
+        const row = document.createElement('div');
+        row.className = 'ad-item';
+        const title = item.data?.ar?.title || item.data?.en?.title || item.id;
+        row.innerHTML = `
+          <div><strong>${item.id}</strong> — <span class="muted">${title}</span></div>
+          <button type="button">فتح للتعديل</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          state.currentSha = item.sha;
+          fillForm(item.data);
+          log(`تم تحميل ${item.id} للتعديل.`);
+        });
+        listEl.appendChild(row);
+      }
+    }
+
+    async function publishAd() {
+      const auth = await verifyGitHubToken(true);
+      if (!auth.canPush) {
+        throw new Error('التوكن لا يملك صلاحية كتابة (Contents: Read & Write) على المستودع.');
+      }
+      const payload = buildAdPayload();
+      const id = payload.id;
+      const existing = state.ads.find((a) => a.id === id);
+      const sha = existing ? existing.sha : state.currentSha;
+
+      log(`جاري رفع json/${id}.json ...`);
+      await ghPutFile(`json/${id}.json`, payload, sha, `Update ${id} via TEMA Ads Engine`);
+
+      // الحفاظ على صيغة الروابط الكاملة في index.json إذا كانت مستخدمة
+      const rawUrl = `${rawBase()}/json/${id}.json`;
+      const currentArr = Array.isArray(state.indexData?.ads) ? [...state.indexData.ads] : [];
+      const usesFullUrls = currentArr.some((x) => typeof x === 'string' && x.startsWith('http'));
+      const entryValue = usesFullUrls || currentArr.length === 0 ? rawUrl : id;
+
+      const exists = currentArr.some((x) => extractAdIdFromEntry(x) === id);
+      if (!exists) currentArr.push(entryValue);
+
+      const newIndex = { ads: currentArr };
+      log('جاري تحديث json/index.json ...');
+      await ghPutFile('json/index.json', newIndex, state.indexSha, `Update index.json with ${id}`);
+
+      log(`تم نشر ${id} وتحديث الفهرس بنجاح.`);
+      await fetchAds();
+    }
+
+    // Events
+    $('togglePatBtn').addEventListener('click', () => {
+      const inp = $('patInput');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      $('togglePatBtn').textContent = isPass ? 'إخفاء' : 'إظهار';
+    });
+
+    $('patInput').addEventListener('input', () => {
+      const v = $('patInput').value.trim();
+      if (!v) setTokenStatus('حالة التوكن: فارغ.', '#f5b041');
+      else setTokenStatus('حالة التوكن: لم يُفحص بعد (اضغط فحص أو اختبار التوكن).', 'var(--muted)');
+    });
+
+    $('verifyTokenBtn').addEventListener('click', async () => {
+      try {
+        const pat = $('patInput').value.trim();
+        if (pat) sessionStorage.setItem('tema_ads_pat', pat);
+        else sessionStorage.removeItem('tema_ads_pat');
+        log('جاري اختبار التوكن وصلاحياته ...');
+        const res = await verifyGitHubToken(true);
+        log(`التوكن صالح للحساب ${res.login} (كتابة: ${res.canPush ? 'نعم' : 'لا'}).`);
+      } catch (e) {
+        log(`فشل اختبار التوكن: ${e.message}`);
+      }
+    });
+
+    $('checkBtn').addEventListener('click', async () => {
+      try {
+        const pat = $('patInput').value.trim();
+        if (pat) sessionStorage.setItem('tema_ads_pat', pat);
+        else sessionStorage.removeItem('tema_ads_pat');
+        await fetchAds();
+      } catch (e) {
+        log(`فشل الفحص: ${e.message}`);
+      }
+    });
+
+    $('refreshBtn').addEventListener('click', async () => {
+      try {
+        await fetchAds();
+      } catch (e) {
+        log(`فشل التحديث: ${e.message}`);
+      }
+    });
+
+    $('newAdBtn').addEventListener('click', () => {
+      const nextId = computeNextAdId();
+      state.currentSha = null;
+      fillForm({
+        id: nextId,
+        version: 1,
+        active: true,
+        expires_at: '2027-12-31T23:59:59Z',
+        auto_rotate_seconds: 6,
+        ar: { badge: 'برعاية', title: '', description: '', poster_link: '', buttons: [] },
+        en: { badge: 'Sponsored', title: '', description: '', poster_link: '', buttons: [] }
+      });
+      applyDefaultMediaUrls(true);
+      log(`تم تجهيز نموذج ${nextId}.`);
+    });
+
+    $('addArBtn').addEventListener('click', () => {
+      const idx = state.arButtons.length + 1;
+      const id = $('adIdInput').value.trim() || 'ad_1';
+      state.arButtons.push({ id: `btn_${idx}`, image_url: `${rawBase()}/buttons/ar/${id}_btn_${idx}.png`, url: '' });
+      renderButtons('ar');
+    });
+
+    $('addEnBtn').addEventListener('click', () => {
+      const idx = state.enButtons.length + 1;
+      const id = $('adIdInput').value.trim() || 'ad_1';
+      state.enButtons.push({ id: `btn_${idx}`, image_url: `${rawBase()}/buttons/en/${id}_btn_${idx}.png`, url: '' });
+      renderButtons('en');
+    });
+
+    $('previewBtn').addEventListener('click', () => {
+      $('jsonPreview').value = JSON.stringify(buildAdPayload(), null, 2);
+    });
+
+    $('publishBtn').addEventListener('click', async () => {
+      try {
+        await publishAd();
+      } catch (e) {
+        log(`فشل النشر: ${e.message}`);
+      }
+    });
+
+    // Init
+    const savedPat = sessionStorage.getItem('tema_ads_pat');
+    if (savedPat) $('patInput').value = savedPat;
+    state.arButtons = [
+      { id: 'btn_1', image_url: 'https://raw.githubusercontent.com/hmzadev12/ads/main/buttons/ar/ad_1_btn_1.png', url: 'https://example.com/ar/1' },
+      { id: 'btn_2', image_url: 'https://raw.githubusercontent.com/hmzadev12/ads/main/buttons/ar/ad_1_btn_2.png', url: 'https://example.com/ar/2' },
+      { id: 'btn_3', image_url: 'https://raw.githubusercontent.com/hmzadev12/ads/main/buttons/ar/ad_1_btn_3.png', url: 'https://example.com/ar/3' }
+    ];
+    state.enButtons = [
+      { id: 'btn_1', image_url: 'https://raw.githubusercontent.com/hmzadev12/ads/main/buttons/en/ad_1_btn_1.png', url: 'https://example.com/en/1' },
+      { id: 'btn_2', image_url: 'https://raw.githubusercontent.com/hmzadev12/ads/main/buttons/en/ad_1_btn_2.png', url: 'https://example.com/en/2' }
+    ];
+    applyDefaultMediaUrls(true);
+    renderButtons('ar');
+    renderButtons('en');
+  </script>
+</body>
+</html>
