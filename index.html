@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>محرك إعلانات تيما — إدارة GitHub</title>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --card: #171d28;
+      --line: #2a3446;
+      --text: #eef2f7;
+      --muted: #9aa7bd;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --ok: #15803d;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    h1, h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 13px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+    }
+    button.secondary { background: #334155; }
+    button.danger { background: var(--danger); }
+    button.ok { background: var(--ok); }
+    .list {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #111620;
+    }
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .log {
+      background: #090c10;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      max-height: 280px;
+      overflow: auto;
+      direction: ltr;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>إعدادات الاتصال بالمستودع</h1>
+      <div class="grid">
+        <div>
+          <label for="owner">المالك</label>
+          <input id="owner" value="hmzadev12" />
+        </div>
+        <div>
+          <label for="repo">المستودع</label>
+          <input id="repo" value="ads" />
+        </div>
+        <div>
+          <label for="branch">الفرع</label>
+          <input id="branch" value="main" />
+        </div>
+        <div>
+          <label for="token">رمز الوصول (التوكن)</label>
+          <input id="token" type="password" placeholder="github_pat_..." autocomplete="off" />
+        </div>
+      </div>
+      <div class="row">
+        <button class="ok" id="btnLoad">فحص الاتصال وجلب الإعلانات</button>
+        <button class="secondary" id="btnNew">إعلان جديد تلقائي</button>
+        <button class="secondary" id="btnToggleToken">إظهار / إخفاء التوكن</button>
+        <button class="secondary" id="btnClearToken">مسح التوكن والذاكرة</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>بيانات الإعلان</h2>
+      <div class="grid">
+        <div>
+          <label for="adId">معرّف الإعلان (مثال: ad_1)</label>
+          <input id="adId" placeholder="ad_1" />
+        </div>
+        <div>
+          <label for="adTitle">عنوان الإعلان</label>
+          <input id="adTitle" placeholder="عنوان مختصر للإعلان" />
+        </div>
+        <div>
+          <label for="adActive">الحالة</label>
+          <select id="adActive">
+            <option value="true">مفعّل</option>
+            <option value="false">متوقف</option>
+          </select>
+        </div>
+        <div>
+          <label for="adLink">الرابط الخارجي</label>
+          <input id="adLink" placeholder="https://example.com" />
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label for="adDesc">وصف الإعلان</label>
+        <textarea id="adDesc" placeholder="اكتب تفاصيل الإعلان..."></textarea>
+      </div>
+      <div class="row">
+        <button id="btnSave">حفظ ورفع الإعلان</button>
+        <button class="danger" id="btnDeleteCurrent">حذف الإعلان المحدد نهائياً</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>الإعلانات الحالية</h2>
+      <div id="adsList" class="list">
+        <div class="meta">لم يتم الجلب بعد.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>سجل العمليات</h2>
+      <div id="log" class="log">جاهز.</div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = { items: [] };
+
+    function log(msg) {
+      const t = new Date().toLocaleTimeString("ar-IQ");
+      $("log").textContent += `\n[${t}] ${msg}`;
+      $("log").scrollTop = $("log").scrollHeight;
+    }
+
+    function cfg() {
+      return {
+        owner: $("owner").value.trim(),
+        repo: $("repo").value.trim(),
+        branch: $("branch").value.trim() || "main",
+        token: $("token").value.trim()
+      };
+    }
+
+    function authHeaders(token) {
+      const h = {
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+      if (token) {
+        h["Authorization"] = token.startsWith("ghp_") || token.startsWith("gho_") || token.startsWith("ghu_") || token.startsWith("ghs_") || token.startsWith("ghr_")
+          ? `token ${token}`
+          : `Bearer ${token}`;
+      }
+      return h;
+    }
+
+    function toBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+
+    function fromBase64Utf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function ghGet(path) {
+      const { owner, repo, branch, token } = cfg();
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${encodeURIComponent(branch)}`;
+      const res = await fetch(url, { headers: authHeaders(token), cache: "no-store" });
+      if (res.status === 404) return null;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`GET ${path} -> ${res.status}: ${JSON.stringify(data)}`);
+      return data;
+    }
+
+    async function ghPut(path, obj, message) {
+      const { owner, repo, branch, token } = cfg();
+      if (!token) throw new Error("أدخل التوكن أولاً.");
+      const existing = await ghGet(path);
+      const body = {
+        message,
+        content: toBase64Utf8(JSON.stringify(obj, null, 2)),
+        branch
+      };
+      if (existing?.sha) body.sha = existing.sha;
+
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: authHeaders(token),
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`PUT ${path} -> ${res.status}: ${JSON.stringify(data)}`);
+      return data;
+    }
+
+    async function ghDelete(path, message) {
+      const { owner, repo, branch, token } = cfg();
+      if (!token) throw new Error("أدخل التوكن أولاً.");
+      const existing = await ghGet(path);
+      if (!existing?.sha) {
+        log(`الملف ${path} غير موجود مسبقاً.`);
+        return;
+      }
+      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+      const res = await fetch(url, {
+        method: "DELETE",
+        headers: authHeaders(token),
+        body: JSON.stringify({ message, sha: existing.sha, branch })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(`DELETE ${path} -> ${res.status}: ${JSON.stringify(data)}`);
+      return data;
+    }
+
+    function renderList() {
+      const box = $("adsList");
+      if (!state.items.length) {
+        box.innerHTML = `<div class="meta">لا توجد إعلانات في json/index.json.</div>`;
+        return;
+      }
+      box.innerHTML = "";
+      state.items.forEach(item => {
+        const id = typeof item === "string" ? item : item.id;
+        const title = item.title || id;
+        const status = item.active === false ? "متوقف" : "مفعّل";
+        const row = document.createElement("div");
+        row.className = "item";
+        row.innerHTML = `
+          <div>
+            <strong>${title}</strong>
+            <div class="meta">المعرّف: ${id} • الحالة: ${status}</div>
+          </div>
+          <div class="row" style="margin:0">
+            <button class="secondary" data-edit="${id}">تعديل</button>
+            <button class="danger" data-del="${id}">حذف</button>
+          </div>
+        `;
+        row.querySelector("[data-edit]").onclick = () => loadAdToForm(id);
+        row.querySelector("[data-del]").onclick = () => deleteAd(id);
+        box.appendChild(row);
+      });
+    }
+
+    async function loadAds() {
+      try {
+        log("جاري جلب json/index.json ...");
+        const idxFile = await ghGet("json/index.json");
+        let list = [];
+        if (idxFile?.content) {
+          const parsed = JSON.parse(fromBase64Utf8(idxFile.content));
+          list = Array.isArray(parsed) ? parsed : (parsed.items || []);
+        }
+        const map = new Map();
+        for (const entry of list) {
+          const id = typeof entry === "string" ? entry : entry.id;
+          if (id && !map.has(id)) {
+            map.set(id, typeof entry === "string" ? { id, title: id, active: true } : entry);
+          }
+        }
+        state.items = Array.from(map.values());
+        renderList();
+        log(`تم الجلب بنجاح (${state.items.length} إعلان بدون تكرار).`);
+      } catch (e) {
+        log(`فشل الجلب: ${e.message}`);
+      }
+    }
+
+    async function loadAdToForm(id) {
+      try {
+        const file = await ghGet(`json/${id}.json`);
+        const data = file?.content ? JSON.parse(fromBase64Utf8(file.content)) : { id };
+        $("adId").value = data.id || id;
+        $("adTitle").value = data.title || "";
+        $("adActive").value = String(data.active !== false);
+        $("adLink").value = data.link || "";
+        $("adDesc").value = data.description || "";
+        log(`تم تحميل ${id} للتعديل.`);
+      } catch (e) {
+        log(`تعذر تحميل ${id}: ${e.message}`);
+      }
+    }
+
+    async function saveAd() {
+      const id = $("adId").value.trim().replace(/\.json$/i, "");
+      if (!id) return log("اكتب معرّف الإعلان أولاً (مثل ad_2).");
+
+      const payload = {
+        id,
+        title: $("adTitle").value.trim() || id,
+        active: $("adActive").value === "true",
+        link: $("adLink").value.trim(),
+        description: $("adDesc").value.trim()
+      };
+
+      try {
+        log(`جاري رفع json/${id}.json ...`);
+        await ghPut(`json/${id}.json`, payload, `تحديث الإعلان ${id}`);
+
+        const summary = { id: payload.id, title: payload.title, active: payload.active };
+        const idx = state.items.findIndex(x => x.id === id);
+        if (idx >= 0) state.items[idx] = summary;
+        else state.items.push(summary);
+
+        await ghPut("json/index.json", state.items, `مزامنة الفهرس بعد حفظ ${id}`);
+        renderList();
+        log(`تم حفظ ${id} وتحديث index.json بنجاح.`);
+      } catch (e) {
+        log(`فشل الحفظ: ${e.message}`);
+      }
+    }
+
+    async function deleteAd(id) {
+      if (!id) return log("اختر أو اكتب معرّف الإعلان المراد حذفه.");
+      if (!confirm(`هل أنت متأكد من حذف الإعلان (${id}) من GitHub نهائياً؟`)) return;
+
+      try {
+        log(`جاري حذف json/${id}.json ...`);
+        await ghDelete(`json/${id}.json`, `حذف الإعلان ${id}`);
+
+        state.items = state.items.filter(x => x.id !== id);
+        await ghPut("json/index.json", state.items, `إزالة ${id} من الفهرس`);
+
+        if ($("adId").value.trim() === id) {
+          $("adId").value = "";
+          $("adTitle").value = "";
+          $("adLink").value = "";
+          $("adDesc").value = "";
+        }
+        renderList();
+        log(`تم حذف ${id} وتحديث index.json بنجاح.`);
+      } catch (e) {
+        log(`فشل الحذف: ${e.message}`);
+      }
+    }
+
+    $("btnLoad").onclick = loadAds;
+    $("btnSave").onclick = saveAd;
+    $("btnDeleteCurrent").onclick = () => deleteAd($("adId").value.trim());
+    $("btnNew").onclick = () => {
+      const nextNum = state.items.length + 1;
+      $("adId").value = `ad_${nextNum}`;
+      $("adTitle").value = "";
+      $("adActive").value = "true";
+      $("adLink").value = "";
+      $("adDesc").value = "";
+      log(`تم تجهيز نموذج ad_${nextNum}.`);
+    };
+    $("btnToggleToken").onclick = () => {
+      $("token").type = $("token").type === "password" ? "text" : "password";
+    };
+    $("btnClearToken").onclick = () => {
+      $("token").value = "";
+      sessionStorage.clear();
+      localStorage.clear();
+      log("تم مسح التوكن والذاكرة المؤقتة.");
+    };
+  </script>
+</body>
+</html>
